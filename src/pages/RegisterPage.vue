@@ -1,4 +1,37 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import { reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { registerUser } from '@/services/authService'
+import type { RegisterRequest } from '@/types/auth'
+
+const router = useRouter()
+
+const form = reactive<RegisterRequest>({
+  firstname: '',
+  lastname: '',
+  email: '',
+  password: '',
+  role: 'employee',
+})
+
+const isSubmitting = ref(false)
+const formError = ref('')
+
+async function submitRegistration() {
+  isSubmitting.value = true
+  formError.value = ''
+
+  try {
+    await registerUser({ ...form })
+    await router.push('/')
+  } catch (error) {
+    formError.value =
+      error instanceof Error ? error.message : 'Unable to create your account.'
+  } finally {
+    isSubmitting.value = false
+  }
+}
+</script>
 
 <template>
   <main class="registerPage">
@@ -6,7 +39,7 @@
       <h1>Create an account</h1>
       <p class="subtitle">Join Nexworkia and find your next opportunity.</p>
 
-      <form class="registerForm" @submit.prevent>
+      <form class="registerForm" @submit.prevent="submitRegistration">
         <fieldset class="accountType">
           <legend>I am registering as</legend>
           <div class="accountTypeOptions">
@@ -15,6 +48,7 @@
                 type="radio"
                 name="accountType"
                 value="employee"
+                v-model="form.role"
                 required
               />
               <span>Employee</span>
@@ -24,6 +58,7 @@
                 type="radio"
                 name="accountType"
                 value="employer"
+                v-model="form.role"
                 required
               />
               <span>Employer</span>
@@ -37,6 +72,7 @@
             <input
               type="text"
               name="firstName"
+              v-model="form.firstname"
               autocomplete="given-name"
               placeholder="Enter your first name"
               required
@@ -48,6 +84,7 @@
             <input
               type="text"
               name="lastName"
+              v-model="form.lastname"
               autocomplete="family-name"
               placeholder="Enter your last name"
               required
@@ -60,6 +97,7 @@
           <input
             type="email"
             name="email"
+            v-model="form.email"
             autocomplete="email"
             placeholder="name@example.com"
             required
@@ -71,14 +109,23 @@
           <input
             type="password"
             name="password"
+            v-model="form.password"
             autocomplete="new-password"
             placeholder="Create a password"
             required
           />
         </label>
 
-        <button class="registerButton" type="submit">Create account</button>
+        <button
+          class="registerButton"
+          type="submit"
+          :disabled="isSubmitting"
+        >
+          {{ isSubmitting ? 'Creating account...' : 'Create account' }}
+        </button>
       </form>
+
+      <p v-if="formError" class="formError" role="alert">{{ formError }}</p>
 
       <p class="signInPrompt">
         Already have an account?
@@ -193,6 +240,21 @@ h1 {
   color: var(--second-color);
   font-size: 18px;
   font-weight: 700;
+}
+
+.registerButton:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.formError {
+  margin-top: 16px;
+  font-family: var(--second-family);
+  text-align: center;
+}
+
+.formError {
+  color: #b42318;
 }
 
 .signInPrompt {
