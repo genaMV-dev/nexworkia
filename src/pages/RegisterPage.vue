@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { registerUser } from '@/services/authService'
+import { useAuthStore } from '@/stores/authStore'
 import type { RegisterRequest } from '@/types/auth'
 
 const router = useRouter()
+const authStore = useAuthStore()
 
 const form = reactive<RegisterRequest>({
   firstname: '',
@@ -22,7 +23,7 @@ async function submitRegistration() {
   formError.value = ''
 
   try {
-    await registerUser({ ...form })
+    await authStore.register({ ...form })
     await router.push('/')
   } catch (error) {
     formError.value =

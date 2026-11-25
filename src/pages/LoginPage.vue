@@ -1,4 +1,30 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import { reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/authStore'
+import type { LoginRequest } from '@/types/auth'
+
+const authStore = useAuthStore()
+const router = useRouter()
+
+const form = reactive<LoginRequest>({
+  email: '',
+  password: '',
+})
+const formError = ref('')
+
+async function submitLogin() {
+  formError.value = ''
+
+  try {
+    await authStore.login({ ...form })
+    await router.push('/')
+  } catch (error) {
+    formError.value =
+      error instanceof Error ? error.message : 'Unable to sign in.'
+  }
+}
+</script>
 
 <template>
   <main class="loginPage">
@@ -6,12 +32,13 @@
       <h1>Welcome back</h1>
       <p class="subtitle">Sign in to continue to Nexworkia.</p>
 
-      <form class="loginForm" @submit.prevent>
+      <form class="loginForm" @submit.prevent="submitLogin">
         <label class="field">
           <span>Email</span>
           <input
             type="email"
             name="email"
+            v-model="form.email"
             autocomplete="email"
             placeholder="name@example.com"
             required
@@ -23,14 +50,23 @@
           <input
             type="password"
             name="password"
+            v-model="form.password"
             autocomplete="current-password"
             placeholder="Enter your password"
             required
           />
         </label>
 
-        <button class="loginButton" type="submit">Sign in</button>
+        <button
+          class="loginButton"
+          type="submit"
+          :disabled="authStore.isLoading"
+        >
+          {{ authStore.isLoading ? 'Signing in...' : 'Sign in' }}
+        </button>
       </form>
+
+      <p v-if="formError" class="formError" role="alert">{{ formError }}</p>
 
       <p class="signUpPrompt">
         Don’t have an account?
@@ -109,6 +145,18 @@ h1 {
   color: var(--second-color);
   font-size: 18px;
   font-weight: 700;
+}
+
+.loginButton:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.formError {
+  margin-top: 16px;
+  color: #b42318;
+  font-family: var(--second-family);
+  text-align: center;
 }
 
 .signUpPrompt {

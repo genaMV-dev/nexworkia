@@ -1,17 +1,24 @@
 <script setup lang="ts">
-import { ChMenuHamburger, AkChevronDownSmall } from '@kalimahapps/vue-icons'
+import {
+  ChMenuHamburger,
+  AkChevronDownSmall,
+  AnOutlinedLogout,
+} from '@kalimahapps/vue-icons'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import BurgerMenu from '../components/BurgerMenu.vue'
 import ForEmployersMenu from '../components/ForEmployersMenu.vue'
-import { user } from '../data/user.ts'
+import { useAuthStore } from '@/stores/authStore'
 
+const authStore = useAuthStore()
 const burgerMenuIsOpen = ref<boolean>(false)
 const burgerButtonRef = ref<HTMLButtonElement | null>(null)
 const burgerMenuRef = ref<InstanceType<typeof BurgerMenu> | null>(null)
 const forEmployersMenuIsOpen = ref<boolean>(false)
 const forEmployersButtonRef = ref<HTMLButtonElement | null>(null)
-const forEmployersMenuRef = ref<InstanceType<typeof ForEmployersMenu> | null>(null)
+const forEmployersMenuRef = ref<InstanceType<typeof ForEmployersMenu> | null>(
+  null
+)
 const route = useRoute()
 
 function openToggler() {
@@ -20,6 +27,10 @@ function openToggler() {
 
 function toggleForEmployersMenu() {
   forEmployersMenuIsOpen.value = !forEmployersMenuIsOpen.value
+}
+
+async function handleLogout() {
+  await authStore.logout()
 }
 
 function closeOnOutsideClick(event: PointerEvent) {
@@ -67,7 +78,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <header>
+  <header :class="{ 'is-authenticated': authStore.isAuthenticated }">
     <div class="logo">
       <RouterLink to="/">nex<span class="accent">WORK</span>ia</RouterLink>
     </div>
@@ -79,7 +90,7 @@ onBeforeUnmount(() => {
 
       <ul class="linkList">
         <li class="linkItem"><RouterLink to="/jobs">Find Job</RouterLink></li>
-        <li v-if="user.role === 'employer'" class="linkItem forEmployersItem">
+        <li v-if="authStore.isEmployer" class="linkItem forEmployersItem">
           <button
             ref="forEmployersButtonRef"
             class="forEmployersBtn"
@@ -107,11 +118,25 @@ onBeforeUnmount(() => {
           <RouterLink to="/about">About</RouterLink>
         </li>
       </ul>
+
+      <div v-if="authStore.isAuthenticated" class="logout">
+        <button
+          type="button"
+          aria-label="Sign out"
+          title="Sign out"
+          :disabled="authStore.isLoading"
+          @click="handleLogout"
+        >
+          <AnOutlinedLogout />
+        </button>
+      </div>
     </nav>
 
     <div class="authBtns">
-      <RouterLink class="loginLink" to="/login">Sign In</RouterLink>
-      <RouterLink class="registerLink" to="/register">Sign Up</RouterLink>
+      <template v-if="!authStore.isAuthenticated">
+        <RouterLink class="loginLink" to="/login">Sign In</RouterLink>
+        <RouterLink class="registerLink" to="/register">Sign Up</RouterLink>
+      </template>
     </div>
   </header>
 
@@ -148,6 +173,7 @@ onBeforeUnmount(() => {
 }
 
 header {
+  position: relative;
   padding: 16px;
   background-color: var(--main-color);
   color: var(--second-color);
@@ -156,8 +182,50 @@ header {
   align-items: center;
 }
 
+nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .linkList {
   display: none;
+}
+
+.logout {
+  display: flex;
+  align-items: center;
+}
+
+.logout button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background-color: transparent;
+  color: inherit;
+  font-size: 24px;
+  cursor: pointer;
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
+}
+
+.logout button:hover {
+  color: var(--accent);
+}
+
+.logout button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.logout button:disabled {
+  cursor: wait;
+  opacity: 0.6;
 }
 
 .authBtns {
@@ -195,12 +263,25 @@ header {
   .burgerBtn {
     font-size: 36px;
   }
+
+  .logout button {
+    width: 48px;
+    height: 48px;
+    font-size: 36px;
+  }
 }
 
 @media screen and (min-width: 1440px) {
   header {
     padding: 20px 40px;
     justify-content: space-between;
+  }
+
+  .logout {
+    position: absolute;
+    top: 50%;
+    right: 40px;
+    transform: translateY(-50%);
   }
 
   .burgerBtn {
@@ -213,6 +294,10 @@ header {
     font-weight: 500;
     font-size: 20px;
     font-family: var(--second-family);
+  }
+
+  nav {
+    gap: 32px;
   }
 
   nav a.router-link-active {
@@ -230,11 +315,17 @@ header {
     background-color: currentColor;
   }
 
-  .linkItem a, .linkItem button {
+  header.is-authenticated nav a.router-link-active::after {
+    bottom: -26px;
+  }
+
+  .linkItem a,
+  .linkItem button {
     transition: 0.3s color ease;
   }
 
-  .linkItem a:hover, .linkItem button:hover {
+  .linkItem a:hover,
+  .linkItem button:hover {
     color: var(--accent);
   }
 
@@ -299,8 +390,12 @@ header {
     transform: rotate(180deg);
   }
 
-  .forEmployersItem{
+  .forEmployersItem {
     position: relative;
+  }
+
+  header.is-authenticated .linkList {
+    margin-left: -180px;
   }
 }
 </style>
