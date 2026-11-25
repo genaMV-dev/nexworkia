@@ -47,4 +47,61 @@ export interface Employer extends BaseUser {
   companySize: number
 }
 
+export interface GetUsersParams {
+  page?: number
+  perPage?: number
+}
+
+export interface GetUsersResponse {
+  page: number
+  perPage: number
+  totalUsers: number
+  totalPages: number
+  users: Employee[]
+}
+
+export interface GetCurrentUserResponse {
+  user: User
+}
+
+export interface GetUserByIdResponse {
+  user: Employee
+}
+
+export type UpdateEmployeeRequest = Partial<
+  Pick<
+    Employee,
+    | 'firstname'
+    | 'lastname'
+    | 'location'
+    | 'industry'
+    | 'skills'
+    | 'languages'
+    | 'experience'
+    | 'education'
+    | 'resume'
+    | 'expectedSalary'
+    | 'position'
+    | 'workFormat'
+  >
+>
+
+export type UpdateEmployerRequest = Partial<
+  Pick<
+    Employer,
+    | 'firstname'
+    | 'lastname'
+    | 'location'
+    | 'industry'
+    | 'companyName'
+    | 'companyDescription'
+  >
+>
+
+export type UpdateUserRequest = UpdateEmployeeRequest | UpdateEmployerRequest
+
+export interface UpdateUserResponse {
+  user: User
+}
+
 export type User = Employee | Employer

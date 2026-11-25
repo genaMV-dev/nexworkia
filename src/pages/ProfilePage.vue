@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { user } from '../data/user.ts'
+import { onMounted, ref } from 'vue'
+import { getCurrentUser } from '@/services/userService'
+import { useAuthStore } from '@/stores/authStore'
+import type { User } from '@/types/user'
 import {
   ByEdit,
   AkLocation,
@@ -17,6 +20,11 @@ import {
   FaRegFilePdf,
 } from '@kalimahapps/vue-icons'
 
+const authStore = useAuthStore()
+const profile = ref<User | null>(null)
+const isLoading = ref(true)
+const loadError = ref('')
+
 const formatDate = (date: string) =>
   new Intl.DateTimeFormat('en-US', {
     month: 'short',
@@ -24,109 +32,163 @@ const formatDate = (date: string) =>
     year: 'numeric',
     timeZone: 'UTC',
   }).format(new Date(date))
+
+onMounted(async () => {
+  try {
+    const currentUser = await getCurrentUser()
+    profile.value = currentUser
+    authStore.setUser(currentUser)
+  } catch (error) {
+    loadError.value =
+      error instanceof Error ? error.message : 'Unable to load your profile.'
+  } finally {
+    isLoading.value = false
+  }
+})
 </script>
 
 <template>
   <div class="container">
     <h1 class="title">Profile</h1>
-    <div class="info">
-      <div class="infoWrapper">
-        <div>
-          <h2 class="username">{{ user.firstName }} {{ user.lastName }}</h2>
-          <h2 class="position">{{ user.position }}</h2>
-        </div>
-        <RouterLink class="editLink" to="/profile/edit"
-          ><ByEdit /> Edit Profile</RouterLink
-        >
-      </div>
-      <div class="requirements">
-        <div class="requirementsWrapper">
-          <AkLocation /> {{ user.location }}
-        </div>
-
-        <div class="requirementsWrapper">
-          <AkLaptopDevice v-if="user.workFormat === 'remote'" />
-          <BxBuildings v-else-if="user.workFormat === 'on-site'" />
-          <BsHouseAdd v-else />
-          {{ user.workFormat }}
-        </div>
-
-        <div class="requirementsWrapper">
-          <McCoin2Line />
-          <span class="accent">€{{ user.expectedSalary }}</span> / per month
-        </div>
-      </div>
-      <div class="emailJoined">
-        <div class="emailWrapper">
-          <CaEmail />
-          <p>{{ user.email }}</p>
-        </div>
-
-        <div class="joinedWrapper">
-          <AkCalendar />
-          {{ formatDate(user.createdAt) }}
-        </div>
-      </div>
-    </div>
-
-    <div class="skillsLanguagesWrapper">
-      <div class="skills">
-        <div class="titleSkill">
-          <CaSkillLevel />
-          <h2>Skills</h2>
-        </div>
-        <ul class="skillList">
-          <li class="skillItem" :key="skill" v-for="skill in user.skills">
-            <p>{{ skill }}</p>
-          </li>
-        </ul>
-      </div>
-
-      <div class="languages">
-        <div class="titleLanguage">
-          <AkGlobe />
-          <h2>Languages</h2>
-        </div>
-        <ul class="languageList">
-          <li
-            class="languageItem"
-            :key="language"
-            v-for="language in user.languages"
+    <p v-if="isLoading" class="profileState">Loading profile...</p>
+    <p v-else-if="loadError" class="profileState profileError" role="alert">
+      {{ loadError }}
+    </p>
+    <template v-else-if="profile">
+      <div class="info">
+        <div class="infoWrapper">
+          <div>
+            <h2 class="username">
+              {{ profile.firstname }} {{ profile.lastname }}
+            </h2>
+            <h2 class="position">
+              {{
+                profile.role === 'employee'
+                  ? profile.position
+                  : profile.companyName
+              }}
+            </h2>
+          </div>
+          <RouterLink class="editLink" to="/profile/edit"
+            ><ByEdit /> Edit Profile</RouterLink
           >
-            <p>{{ language }}</p>
-          </li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="experienceEducationWrapper">
-      <div class="experience">
-        <div class="titleExperience">
-          <BsBriefcase />
-          <h2>Experience</h2>
         </div>
-        <p>{{ user.experience }} years</p>
-      </div>
 
-      <div class="education">
-        <div class="titleEducation">
-          <CoEducation />
-          <h2>Education</h2>
+        <div class="requirements">
+          <div class="requirementsWrapper">
+            <AkLocation />
+            <span v-if="profile.location?.trim()">{{ profile.location }}</span>
+            <span v-else class="profilePlaceholder">Fill in your details</span>
+          </div>
+
+          <template v-if="profile.role === 'employee'">
+            <div class="requirementsWrapper">
+              <AkLaptopDevice v-if="profile.workFormat === 'remote'" />
+              <BxBuildings v-else-if="profile.workFormat === 'on-site'" />
+              <BsHouseAdd v-else />
+              {{ profile.workFormat }}
+            </div>
+
+            <div class="requirementsWrapper">
+              <McCoin2Line />
+              <span class="accent">€{{ profile.expectedSalary }}</span> / per
+              month
+            </div>
+          </template>
+          <div v-else class="requirementsWrapper">
+            {{ profile.industry }}
+          </div>
         </div>
-        <p>{{ user.education }}</p>
-      </div>
-    </div>
 
-    <div class="resume">
-      <div class="titleResume">
-        <IcEmptyPage />
-        <h2>Resume</h2>
+        <div class="emailJoined">
+          <div class="emailWrapper">
+            <CaEmail />
+            <p>{{ profile.email ?? 'No email provided' }}</p>
+          </div>
+
+          <div class="joinedWrapper">
+            <AkCalendar />
+            {{ formatDate(profile.createdAt) }}
+          </div>
+        </div>
       </div>
-      <div class="pdfIconWrapper">
-        <FaRegFilePdf />
+
+      <div v-if="profile.role === 'employee'" class="skillsLanguagesWrapper">
+        <div class="skills">
+          <div class="titleSkill">
+            <CaSkillLevel />
+            <h2>Skills</h2>
+          </div>
+          <p v-if="!profile.skills?.length" class="profilePlaceholder">
+            Fill in your details
+          </p>
+          <ul v-else class="skillList">
+            <li class="skillItem" :key="skill" v-for="skill in profile.skills">
+              <p>{{ skill }}</p>
+            </li>
+          </ul>
+        </div>
+
+        <div class="languages">
+          <div class="titleLanguage">
+            <AkGlobe />
+            <h2>Languages</h2>
+          </div>
+          <p v-if="!profile.languages?.length" class="profilePlaceholder">
+            Fill in your details
+          </p>
+          <ul v-else class="languageList">
+            <li
+              class="languageItem"
+              :key="language"
+              v-for="language in profile.languages"
+            >
+              <p>{{ language }}</p>
+            </li>
+          </ul>
+        </div>
       </div>
-      <p>{{ user.resume }}</p>
-    </div>
+
+      <div
+        v-if="profile.role === 'employee'"
+        class="experienceEducationWrapper"
+      >
+        <div class="experience">
+          <div class="titleExperience">
+            <BsBriefcase />
+            <h2>Experience</h2>
+          </div>
+          <p>{{ profile.experience }} years</p>
+        </div>
+
+        <div class="education">
+          <div class="titleEducation">
+            <CoEducation />
+            <h2>Education</h2>
+          </div>
+          <p v-if="profile.education?.trim()">{{ profile.education }}</p>
+          <p v-else class="profilePlaceholder">Fill in your details</p>
+        </div>
+      </div>
+
+      <div v-if="profile.role === 'employee'" class="resume">
+        <div class="titleResume">
+          <IcEmptyPage />
+          <h2>Resume</h2>
+        </div>
+        <div class="pdfIconWrapper">
+          <FaRegFilePdf />
+        </div>
+        <p>{{ profile.resume ?? 'No resume uploaded' }}</p>
+      </div>
+
+      <div v-else class="employerDetails">
+        <h2>Company profile</h2>
+        <p>{{ profile.companyDescription }}</p>
+        <p v-if="profile.companyWebsite">{{ profile.companyWebsite }}</p>
+        <p>{{ profile.companySize }} employees</p>
+      </div>
+    </template>
   </div>
 </template>
 
@@ -134,6 +196,39 @@ const formatDate = (date: string) =>
 .container {
   padding: 12px;
   color: var(--third-color);
+}
+
+.profileState {
+  padding: 24px;
+  text-align: center;
+  font-family: var(--second-family);
+}
+
+.profileError {
+  color: #b42318;
+}
+
+.profilePlaceholder {
+  color: var(--third-color);
+  font-family: var(--second-family);
+  font-style: italic;
+  opacity: 0.65;
+}
+
+.employerDetails {
+  padding: 16px;
+  border-radius: 16px;
+  background-color: var(--second-color);
+}
+
+.employerDetails h2 {
+  margin-bottom: 8px;
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.employerDetails p + p {
+  margin-top: 8px;
 }
 
 .title {
