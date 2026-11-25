@@ -1,4 +1,8 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import { useAuthStore } from '@/stores/authStore'
+
+const authStore = useAuthStore()
+</script>
 
 <template>
   <div class="container">
@@ -21,6 +25,11 @@
           <RouterLink to="/companies">Companies</RouterLink>
         </li>
       </ul>
+
+      <div v-if="!authStore.isAuthenticated" class="authBtns">
+        <RouterLink class="loginLink" to="/login">Sign In</RouterLink>
+        <RouterLink class="registerLink" to="/register">Sign Up</RouterLink>
+      </div>
     </nav>
   </div>
 </template>
@@ -29,7 +38,7 @@
 .container {
   padding: 16px;
   position: absolute;
-  top: 64px;
+  top: 52px;
   left: 0;
   background-color: var(--main-color);
   color: var(--second-color);
@@ -39,5 +48,50 @@
 
 nav a.router-link-active {
   color: var(--accent);
+}
+
+.authBtns {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.authBtns a {
+  padding: 10px 24px;
+  border: 2px solid var(--second-color);
+  border-radius: 48px;
+  text-align: center;
+  transition:
+    border-color 0.3s ease,
+    background-color 0.3s ease,
+    color 0.3s ease;
+}
+
+.loginLink {
+  color: var(--second-color);
+}
+
+.loginLink:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.registerLink {
+  background-color: var(--second-color);
+  color: var(--third-color);
+}
+
+.registerLink:hover {
+  border-color: var(--accent);
+  background-color: var(--accent);
+}
+
+@media screen and (min-width: 768px) {
+  .authBtns {
+    flex-direction: row;
+  }
 }
 </style>
