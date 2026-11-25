@@ -11,6 +11,7 @@ import RegisterPage from '@/pages/RegisterPage.vue'
 import FindEmployees from '@/pages/FindEmployees.vue'
 import EmployeePage from '@/pages/EmployeePage.vue'
 import AboutPage from '@/pages/AboutPage.vue'
+import { useAuthStore } from '@/stores/authStore'
 
 const routes = [
   {
@@ -29,14 +30,17 @@ const routes = [
   {
     path: '/post-job',
     component: PostJobPage,
+    meta: { employeeRestricted: true },
   },
   {
     path: '/find-employees',
     component: FindEmployees,
+    meta: { employeeRestricted: true },
   },
   {
     path: '/find-employees/:id',
     component: EmployeePage,
+    meta: { employeeRestricted: true },
   },
   {
     path: '/about',
@@ -45,10 +49,12 @@ const routes = [
   {
     path: '/login',
     component: LoginPage,
+    meta: { guestOnly: true },
   },
   {
     path: '/register',
     component: RegisterPage,
+    meta: { guestOnly: true },
   },
   {
     path: '/profile',
@@ -72,6 +78,18 @@ const router = createRouter({
   scrollBehavior(_to, _from, savedPosition) {
     return savedPosition ?? { top: 0 }
   },
+})
+
+router.beforeEach((to) => {
+  const authStore = useAuthStore()
+
+  if (to.meta.guestOnly && authStore.isAuthenticated) {
+    return { path: '/', replace: true }
+  }
+
+  if (to.meta.employeeRestricted && authStore.isEmployee) {
+    return { path: '/', replace: true }
+  }
 })
 
 export default router
