@@ -16,6 +16,21 @@ import {
   LaTelegramPlane,
 } from '@kalimahapps/vue-icons'
 
+const industryOptions = [
+  { value: 'all', label: 'All Industries' },
+  { value: 'it', label: 'IT & Software Development' },
+  { value: 'healthcare', label: 'Healthcare & Medicine' },
+  { value: 'legal', label: 'Legal Services' },
+  { value: 'education', label: 'Education & Teaching' },
+  { value: 'transportation', label: 'Transportation & Logistics' },
+  { value: 'finance', label: 'Finance & Banking' },
+  { value: 'marketing', label: 'Marketing & Advertising' },
+  { value: 'engineering', label: 'Engineering & Manufacturing' },
+  { value: 'sales', label: 'Sales & Retail' },
+  { value: 'hospitality', label: 'Hospitality & Tourism' },
+  { value: 'construction', label: 'Construction & Real Estate' },
+]
+
 const skills = ref<string[]>([])
 const requirements = ref<string[]>([])
 const skillDraft = ref('')
@@ -216,13 +231,16 @@ function removeRequirement(index: number) {
           <span class="fieldTitle"
             ><TaOutlineBuildingSkyscraper />Industry *</span
           >
-          <input
-            class="textControl"
-            type="text"
-            name="industry"
-            placeholder="e.g. IT, Education, Healthcare"
-            required
-          />
+          <select class="textControl" name="industry" required>
+            <option value="" disabled selected>Select an industry</option>
+            <option
+              v-for="industry in industryOptions"
+              :key="industry.value"
+              :value="industry.value"
+            >
+              {{ industry.label }}
+            </option>
+          </select>
         </label>
 
         <label class="formField">
