@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { jobs } from '../data/jobs.ts'
+import { getJobById } from '@/services/jobService'
+import type { Job } from '@/types/job'
 import { AnOutlinedArrowLeft } from '@kalimahapps/vue-icons'
 import image from '../assets/images/laptop.webp'
 import {
@@ -15,10 +16,39 @@ import {
 } from '@kalimahapps/vue-icons'
 
 const route = useRoute()
+const job = ref<Job | null>(null)
+const isLoading = ref(true)
+const loadError = ref('')
 
-const job = computed(() => {
-  return jobs.find((p) => p.id === Number(route.params.id))
-})
+function capitalize(value: string) {
+  return value.charAt(0).toUpperCase() + value.slice(1)
+}
+
+watch(
+  () => route.params.id,
+  async (id) => {
+    if (typeof id !== 'string') {
+      job.value = null
+      loadError.value = 'Job not found.'
+      isLoading.value = false
+      return
+    }
+
+    isLoading.value = true
+    loadError.value = ''
+
+    try {
+      job.value = await getJobById(id)
+    } catch (error) {
+      job.value = null
+      loadError.value =
+        error instanceof Error ? error.message : 'Unable to load this job.'
+    } finally {
+      isLoading.value = false
+    }
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -27,83 +57,91 @@ const job = computed(() => {
       ><AnOutlinedArrowLeft />Back to jobs</RouterLink
     >
 
-    <div class="wrapper">
-      <div class="textContent">
-        <h1 class="title">{{ job?.position }}</h1>
-        <p class="info">
-          <span class="infoItem"><AkLocation />{{ job?.jobType }} |</span>
-          <span class="infoItem"><BsBriefcase />{{ job?.industry }} |</span>
-          <span class="infoItem"><ReHomeOfficeLine />{{ job?.company }}</span>
-        </p>
-        <p class="salary">
-          <span class="accent">€{{ job?.salary }}</span> / month
-        </p>
-        <ul class="skillList">
-          <li class="skillItem" :key="skill" v-for="skill in job?.skills">
-            {{ skill }}
+    <p v-if="isLoading" class="pageState">Loading job...</p>
+    <p v-else-if="loadError" class="pageState pageError" role="alert">
+      {{ loadError }}
+    </p>
+    <template v-else-if="job">
+      <div class="wrapper">
+        <div class="textContent">
+          <h1 class="title">{{ job.position }}</h1>
+          <p class="info">
+            <span class="infoItem"
+              ><AkLocation />{{ capitalize(job.workFormat) }} |</span
+            >
+            <span class="infoItem"
+              ><BsBriefcase />{{ capitalize(job.industry) }} |</span
+            >
+            <span class="infoItem"><ReHomeOfficeLine />{{ job.company }}</span>
+          </p>
+          <p class="salary">
+            <span class="accent">€{{ job.salary }}</span> / month
+          </p>
+          <ul class="skillList">
+            <li class="skillItem" :key="skill" v-for="skill in job.skills">
+              {{ skill }}
+            </li>
+          </ul>
+        </div>
+        <div class="imageWrapper"><img :src="image" alt="LAPTOP" /></div>
+      </div>
+
+      <div class="descriptionSection">
+        <h2 class="aboutPosition">About this position</h2>
+        <p>{{ job.description }}</p>
+      </div>
+
+      <div class="requirementsSection">
+        <h2 class="requirements">Requirements</h2>
+        <ul class="reqirementList">
+          <li
+            class="reqirementItem"
+            :key="requirement"
+            v-for="requirement in job.requirements"
+          >
+            <p>
+              <span><CaCheckmarkOutline /></span>
+              {{ requirement }}
+            </p>
           </li>
         </ul>
       </div>
-      <div class="imageWrapper"><img :src="image" alt="LAPTOP" /></div>
-    </div>
 
-    <div class="descriptionSection">
-      <h2 class="aboutPosition">About this position</h2>
-      <p>{{ job?.description }}</p>
-    </div>
+      <div class="jobDetailsSection">
+        <h2 class="jobDetails">Job details</h2>
 
-    <div class="requirementsSection">
-      <h2 class="requirements">Requirements</h2>
-      <ul class="reqirementList">
-        <li
-          class="reqirementItem"
-          :key="reqirement"
-          v-for="reqirement in job?.requirements"
-        >
-          <p>
-            <span><CaCheckmarkOutline /></span>
-            {{ reqirement }}
-          </p>
-        </li>
-      </ul>
-    </div>
-
-    <div class="jobDetailsSection">
-      <h2 class="jobDetails">Job details</h2>
-
-      <div>
-        <span><AkClock /></span>
-        <span>Experience</span>
-        <span>{{ job?.experience }} years</span>
-      </div>
-
-      <div>
-        <span><TaOutlineBuildingSkyscraper /></span>
-        <span>Industry</span>
-        <span>{{ job?.industry }}</span>
-      </div>
-
-      <div>
-        <span><AkClock /></span>
-        <span>Specialized education</span>
-        <span>{{
-          job?.specializedEducation ? 'Required' : 'Not required'
-        }}</span>
-      </div>
-    </div>
-
-    <div class="applySection">
-      <div class="applySectionWrapper">
-        <div class="companyWrapper">
-          <span><ReHomeOfficeLine /></span>
-          <p>{{ job?.company }}</p>
+        <div>
+          <span><AkClock /></span>
+          <span>Experience</span>
+          <span>{{ job.experience }} years</span>
         </div>
-        <button class="applyBtn">
-          Apply for this job <AnOutlinedArrowRight />
-        </button>
+
+        <div>
+          <span><TaOutlineBuildingSkyscraper /></span>
+          <span>Industry</span>
+          <span>{{ capitalize(job.industry) }}</span>
+        </div>
+
+        <div>
+          <span><AkClock /></span>
+          <span>Specialized education</span>
+          <span>{{ job.specializedEducation ? 'Required' : 'Not required' }}</span>
+        </div>
       </div>
-      <p>{{ job?.companyDescription }}</p>
-    </div>
+
+      <div class="applySection">
+        <div class="applySectionWrapper">
+          <div class="companyWrapper">
+            <span><ReHomeOfficeLine /></span>
+            <p>{{ job.company }}</p>
+          </div>
+          <button class="applyBtn">
+            Apply for this job <AnOutlinedArrowRight />
+          </button>
+        </div>
+        <p>{{ job.companyDescription }}</p>
+      </div>
+    </template>
   </div>
 </template>
 
@@ -112,6 +150,15 @@ const job = computed(() => {
   padding: 12px;
   color: var(--third-color);
   font-family: var(--second-family);
+}
+
+.pageState {
+  margin: 32px 0;
+  text-align: center;
+}
+
+.pageError {
+  color: #b42318;
 }
 
 .applyBtn {
