@@ -3,7 +3,7 @@ import { computed, reactive, ref } from 'vue'
 import { users } from '../data/user.ts'
 import FilterCandidatesMenu, {
   type CandidateFilters,
-} from '../components/FilterCandidatesMenu.vue'
+} from '../components/FilterMenu.vue'
 import {
   AkLocation,
   AkLaptopDevice,

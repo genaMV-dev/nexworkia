@@ -1,6 +1,7 @@
 
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import { COOKIE_AUTH_STORAGE_KEY } from '@/lib/axios'
 
 import {
   registerUser,
@@ -37,6 +38,7 @@ export const useAuthStore = defineStore('auth', () => {
 
     localStorage.setItem('user', JSON.stringify(userData))
     localStorage.setItem('accessToken', token)
+    localStorage.removeItem(COOKIE_AUTH_STORAGE_KEY)
   }
 
   const clearAuth = () => {
@@ -45,6 +47,11 @@ export const useAuthStore = defineStore('auth', () => {
 
     localStorage.removeItem('user')
     localStorage.removeItem('accessToken')
+    localStorage.removeItem(COOKIE_AUTH_STORAGE_KEY)
+  }
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('auth:session-expired', clearAuth)
   }
 
   const register = async (data: RegisterRequest) => {
