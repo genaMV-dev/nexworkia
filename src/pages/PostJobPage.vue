@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import axios from 'axios'
+import { reactive, ref } from 'vue'
+import { useAuthStore } from '@/stores/authStore'
+import { createJob } from '@/services/jobService'
+import type { CreateJobRequest } from '@/types/job'
+import type { Industry, WorkFormat } from '@/types/user'
+import { useRouter } from 'vue-router'
 import {
   AnOutlinedArrowLeft,
   BsBriefcase,
@@ -16,7 +22,7 @@ import {
   LaTelegramPlane,
 } from '@kalimahapps/vue-icons'
 
-const industryOptions = [
+const industryOptions: { value: string; label: string }[] = [
   { value: 'all', label: 'All Industries' },
   { value: 'it', label: 'IT & Software Development' },
   { value: 'healthcare', label: 'Healthcare & Medicine' },
@@ -31,6 +37,25 @@ const industryOptions = [
   { value: 'construction', label: 'Construction & Real Estate' },
 ]
 
+const jobIndustryOptions = industryOptions.filter(
+  (industry) => industry.value !== 'all',
+)
+
+const authStore = useAuthStore()
+const router = useRouter()
+const jobForm = reactive<{
+  position: string
+  experience: string
+  specializedEducation: boolean
+  salary: string
+  industry: Industry | ''
+}>({
+  position: '',
+  experience: '',
+  specializedEducation: false,
+  salary: '',
+  industry: '',
+})
 const skills = ref<string[]>([])
 const requirements = ref<string[]>([])
 const skillDraft = ref('')
@@ -38,7 +63,9 @@ const requirementDraft = ref('')
 const isAddingSkill = ref(false)
 const isAddingRequirement = ref(false)
 const description = ref('')
-const workType = ref('Hybrid')
+const workType = ref<WorkFormat>('hybrid')
+const isSubmitting = ref(false)
+const formError = ref('')
 
 function addSkill() {
   const skill = skillDraft.value.trim()
@@ -77,6 +104,127 @@ function removeSkill(index: number) {
 function removeRequirement(index: number) {
   requirements.value.splice(index, 1)
 }
+
+function resetForm() {
+  Object.assign(jobForm, {
+    position: '',
+    experience: '',
+    specializedEducation: false,
+    salary: '',
+    industry: '',
+  })
+  skills.value = []
+  requirements.value = []
+  skillDraft.value = ''
+  requirementDraft.value = ''
+  isAddingSkill.value = false
+  isAddingRequirement.value = false
+  description.value = ''
+  workType.value = 'hybrid'
+}
+
+function getSubmissionErrorMessage(error: unknown) {
+  if (axios.isAxiosError(error)) {
+    const status = error.response?.status
+    const responseData = error.response?.data
+    const serverMessage =
+      typeof responseData === 'string'
+        ? responseData
+        : responseData &&
+            typeof responseData === 'object' &&
+            'message' in responseData &&
+            typeof responseData.message === 'string'
+          ? responseData.message
+          : ''
+
+    if (serverMessage.toLowerCase().includes('userid')) {
+      return 'We could not link this job to your employer account. Please sign in again or contact support.'
+    }
+
+    if (status === 401) {
+      return 'Your session has expired. Please sign in again and retry.'
+    }
+
+    if (status === 403) {
+      return 'Only employer accounts can post a job.'
+    }
+
+    if (status === 400 || status === 422) {
+      return 'Some job details are missing or invalid. Check the required fields and try again.'
+    }
+
+    if (status && status >= 500) {
+      return 'The server could not post your job right now. Please try again later.'
+    }
+
+    return 'We could not post your job. Check your connection and try again.'
+  }
+
+  return 'We could not post your job. Please try again.'
+}
+
+async function submitJob() {
+  formError.value = ''
+
+  if (!skills.value.length || !requirements.value.length) {
+    formError.value = 'Add at least one skill and one requirement.'
+    return
+  }
+
+  const employer = authStore.user
+  if (!employer || employer.role !== 'employer') {
+    formError.value = 'Sign in with an employer account to post a job.'
+    return
+  }
+
+  const company = employer.companyName.trim()
+  const companyDescription = employer.companyDescription.trim()
+  if (!company || !companyDescription) {
+    formError.value =
+      'Complete your company name and description in your profile first.'
+    return
+  }
+
+  const industry = jobForm.industry
+  if (!industry) {
+    formError.value = 'Select an industry.'
+    return
+  }
+
+  const experience = Number(jobForm.experience)
+  if (!Number.isInteger(experience) || experience < 0) {
+    formError.value = 'Enter a whole number of experience years, zero or higher.'
+    return
+  }
+
+  const payload: CreateJobRequest = {
+    position: jobForm.position.trim(),
+    description: description.value.trim(),
+    experience,
+    industry,
+    workFormat: workType.value,
+    skills: [...skills.value],
+    requirements: [...requirements.value],
+    specializedEducation: jobForm.specializedEducation,
+    salary: Number(jobForm.salary),
+    company,
+    companyDescription,
+    author: company,
+  }
+
+  isSubmitting.value = true
+  try {
+    await createJob(payload)
+  } catch (error) {
+    formError.value = getSubmissionErrorMessage(error)
+    return
+  } finally {
+    isSubmitting.value = false
+  }
+
+  resetForm()
+  await router.push('/jobs')
+}
 </script>
 
 <template>
@@ -98,13 +246,14 @@ function removeRequirement(index: number) {
         </div>
       </div>
 
-      <form class="jobForm" @submit.prevent>
+      <form class="jobForm" @submit.prevent="submitJob">
         <label class="formField">
           <span class="fieldTitle"><BsBriefcase />Position title *</span>
           <input
             class="textControl"
             type="text"
             name="position"
+            v-model="jobForm.position"
             placeholder="e.g. Frontend Developer"
             required
           />
@@ -198,19 +347,26 @@ function removeRequirement(index: number) {
 
         <label class="formField">
           <span class="fieldTitle"><BsBriefcase />Experience *</span>
-          <select class="textControl" name="experience" required>
-            <option value="" disabled selected>Select experience level</option>
-            <option value="Entry level">Entry level</option>
-            <option value="1-2 years">1–2 years</option>
-            <option value="3-5 years">3–5 years</option>
-            <option value="5+ years">5+ years</option>
-          </select>
+          <input
+            v-model="jobForm.experience"
+            class="textControl"
+            type="number"
+            name="experience"
+            min="0"
+            step="1"
+            placeholder="e.g. 3"
+            required
+          />
         </label>
 
         <fieldset class="educationField">
           <legend class="fieldTitle"><CoEducation />Education</legend>
           <label class="checkboxLabel">
-            <input type="checkbox" name="specializedEducation" />
+            <input
+              v-model="jobForm.specializedEducation"
+              type="checkbox"
+              name="specializedEducation"
+            />
             <span>Bachelor's degree in a relevant field is required</span>
           </label>
         </fieldset>
@@ -221,6 +377,7 @@ function removeRequirement(index: number) {
             class="textControl"
             type="number"
             name="salary"
+            v-model="jobForm.salary"
             min="0"
             placeholder="e.g. 3000"
             required
@@ -231,10 +388,15 @@ function removeRequirement(index: number) {
           <span class="fieldTitle"
             ><TaOutlineBuildingSkyscraper />Industry *</span
           >
-          <select class="textControl" name="industry" required>
-            <option value="" disabled selected>Select an industry</option>
+          <select
+            v-model="jobForm.industry"
+            class="textControl"
+            name="industry"
+            required
+          >
+            <option value="" disabled>Select an industry</option>
             <option
-              v-for="industry in industryOptions"
+              v-for="industry in jobIndustryOptions"
               :key="industry.value"
               :value="industry.value"
             >
@@ -261,7 +423,7 @@ function removeRequirement(index: number) {
           <div class="workTypeOptions">
             <label
               class="workTypeOption"
-              :class="{ selected: workType === 'Remote' }"
+              :class="{ selected: workType === 'remote' }"
             >
               <AkLaptopDevice />
               <span class="workTypeText">
@@ -272,13 +434,13 @@ function removeRequirement(index: number) {
                 v-model="workType"
                 type="radio"
                 name="workType"
-                value="Remote"
+                value="remote"
                 required
               />
             </label>
             <label
               class="workTypeOption"
-              :class="{ selected: workType === 'Hybrid' }"
+              :class="{ selected: workType === 'hybrid' }"
             >
               <BsHouseAdd />
               <span class="workTypeText">
@@ -289,13 +451,13 @@ function removeRequirement(index: number) {
                 v-model="workType"
                 type="radio"
                 name="workType"
-                value="Hybrid"
+                value="hybrid"
                 required
               />
             </label>
             <label
               class="workTypeOption"
-              :class="{ selected: workType === 'On-site' }"
+              :class="{ selected: workType === 'on-site' }"
             >
               <BxBuildings />
               <span class="workTypeText">
@@ -306,17 +468,24 @@ function removeRequirement(index: number) {
                 v-model="workType"
                 type="radio"
                 name="workType"
-                value="On-site"
+                value="on-site"
                 required
               />
             </label>
           </div>
         </fieldset>
 
-        <button class="submitButton" type="submit">
+        <button
+          class="submitButton"
+          type="submit"
+          :disabled="isSubmitting"
+        >
           <LaTelegramPlane />
-          Post Job
+          {{ isSubmitting ? 'Posting...' : 'Post Job' }}
         </button>
+        <p v-if="formError" class="formMessage formError" role="alert">
+          {{ formError }}
+        </p>
       </form>
     </section>
   </main>
@@ -584,6 +753,20 @@ h1 {
 .submitButton svg {
   width: 18px;
   height: 18px;
+}
+
+.submitButton:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.formMessage {
+  text-align: center;
+  font-family: var(--second-family);
+}
+
+.formError {
+  color: #b42318;
 }
 
 @media screen and (min-width: 768px) {

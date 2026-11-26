@@ -34,6 +34,8 @@ export interface GetJobsResponse {
 export type CreateJobRequest = Omit<
   Job,
   '_id' | 'employerId' | 'createdAt' | 'updatedAt'
->
+> & {
+  author: string
+}
 
 export type UpdateJobRequest = Partial<CreateJobRequest>
