@@ -3,6 +3,7 @@ import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
 import type { LoginRequest } from '@/types/auth'
+import { getUserFriendlyError } from '@/lib/userFriendlyError'
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -20,8 +21,10 @@ async function submitLogin() {
     await authStore.login({ ...form })
     await router.push('/')
   } catch (error) {
-    formError.value =
-      error instanceof Error ? error.message : 'Unable to sign in.'
+    formError.value = getUserFriendlyError(
+      error,
+      'We could not sign you in. Please try again.',
+    )
   }
 }
 </script>

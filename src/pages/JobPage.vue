@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { getJobById } from '@/services/jobService'
+import { getUserFriendlyError } from '@/lib/userFriendlyError'
 import type { Job } from '@/types/job'
 import { AnOutlinedArrowLeft } from '@kalimahapps/vue-icons'
 import image from '../assets/images/laptop.webp'
@@ -41,8 +42,10 @@ watch(
       job.value = await getJobById(id)
     } catch (error) {
       job.value = null
-      loadError.value =
-        error instanceof Error ? error.message : 'Unable to load this job.'
+      loadError.value = getUserFriendlyError(
+        error,
+        'We could not load this job. Please try again later.',
+      )
     } finally {
       isLoading.value = false
     }

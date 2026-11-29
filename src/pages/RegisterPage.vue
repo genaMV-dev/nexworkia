@@ -3,6 +3,7 @@ import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
 import type { RegisterRequest } from '@/types/auth'
+import { getUserFriendlyError } from '@/lib/userFriendlyError'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -26,8 +27,10 @@ async function submitRegistration() {
     await authStore.register({ ...form })
     await router.push('/')
   } catch (error) {
-    formError.value =
-      error instanceof Error ? error.message : 'Unable to create your account.'
+    formError.value = getUserFriendlyError(
+      error,
+      'We could not create your account. Please check your details and try again.',
+    )
   } finally {
     isSubmitting.value = false
   }

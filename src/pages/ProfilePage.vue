@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { getCurrentUser } from '@/services/userService'
 import { useAuthStore } from '@/stores/authStore'
+import { getUserFriendlyError } from '@/lib/userFriendlyError'
 import type { User } from '@/types/user'
 import {
   ByEdit,
@@ -39,8 +40,10 @@ onMounted(async () => {
     profile.value = currentUser
     authStore.setUser(currentUser)
   } catch (error) {
-    loadError.value =
-      error instanceof Error ? error.message : 'Unable to load your profile.'
+    loadError.value = getUserFriendlyError(
+      error,
+      'We could not load your profile. Please try again later.',
+    )
   } finally {
     isLoading.value = false
   }
@@ -96,7 +99,8 @@ onMounted(async () => {
             </div>
           </template>
           <div v-else class="requirementsWrapper">
-            {{ profile.industry }}
+            <BsBriefcase />
+            <span class="industryName">{{ profile.industry }}</span>
           </div>
         </div>
 
@@ -183,10 +187,14 @@ onMounted(async () => {
       </div>
 
       <div v-else class="employerDetails">
-        <h2>Company profile</h2>
-        <p>{{ profile.companyDescription }}</p>
-        <p v-if="profile.companyWebsite">{{ profile.companyWebsite }}</p>
-        <p>{{ profile.companySize }} employees</p>
+        <div class="employerDetailsTitle">
+          <BsBriefcase />
+          <h2>Company profile</h2>
+        </div>
+        <p v-if="profile.companyDescription?.trim()" class="companyDescription">
+          {{ profile.companyDescription }}
+        </p>
+        <p v-else class="profilePlaceholder">Fill in your company details</p>
       </div>
     </template>
   </div>
@@ -221,14 +229,36 @@ onMounted(async () => {
   background-color: var(--second-color);
 }
 
-.employerDetails h2 {
+.employerDetails {
+  margin-bottom: 16px;
+}
+
+.employerDetailsTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-bottom: 8px;
+}
+
+.employerDetailsTitle svg {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  color: var(--main-color);
+}
+
+.employerDetailsTitle h2 {
   font-size: 20px;
   font-weight: 900;
 }
 
-.employerDetails p + p {
-  margin-top: 8px;
+.industryName {
+  text-transform: uppercase;
+}
+
+.companyDescription {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .title {
@@ -287,7 +317,7 @@ onMounted(async () => {
 .requirements {
   display: flex;
   flex-wrap: nowrap;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: clamp(4px, 1.5vw, 12px);
   font-size: 14px;
   margin-bottom: 16px;
@@ -538,7 +568,8 @@ onMounted(async () => {
   .titleLanguage,
   .titleEducation,
   .titleExperience,
-  .titleResume {
+  .titleResume,
+  .employerDetailsTitle {
     font-size: 28px;
   }
 
@@ -546,6 +577,17 @@ onMounted(async () => {
   .experience p,
   .resume p {
     font-size: 20px;
+  }
+
+  .employerDetails {
+    padding: 8px 24px;
+    margin-bottom: 24px;
+  }
+
+  .employerDetailsTitle svg {
+    flex-basis: 28px;
+    width: 28px;
+    height: 28px;
   }
 
   .editLink {
@@ -559,6 +601,10 @@ onMounted(async () => {
 @media screen and (min-width: 1440px) {
   .container {
     padding: 12px 200px;
+  }
+
+  .employerDetails {
+    padding: 16px 24px;
   }
 
   .skillsLanguagesWrapper {

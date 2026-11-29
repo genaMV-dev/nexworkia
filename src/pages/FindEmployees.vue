@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
-import { users } from '../data/user.ts'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { getUsers } from '@/services/userService'
+import { getUserFriendlyError } from '@/lib/userFriendlyError'
+import type { Employee } from '@/types/user'
 import FilterCandidatesMenu, {
   type CandidateFilters,
 } from '../components/FilterMenu.vue'
@@ -15,6 +17,12 @@ import {
   BsBriefcase,
   AnOutlinedArrowLeft,
 } from '@kalimahapps/vue-icons'
+
+const employees = ref<Employee[]>([])
+const isLoading = ref(true)
+const loadError = ref('')
+const employeesPerPage = 6
+const currentPage = ref(1)
 
 const industryOptions = [
   { value: 'all', label: 'All Industries' },
@@ -48,6 +56,20 @@ const appliedFilters = ref<CandidateFilters>({
 const searchQuery = ref('')
 const filtersAreOpen = ref(false)
 
+const totalPages = computed(() =>
+  Math.max(1, Math.ceil(filteredEmployees.value.length / employeesPerPage)),
+)
+
+const pageNumbers = computed(() => {
+  const firstPage = Math.max(1, currentPage.value - 2)
+  const lastPage = Math.min(totalPages.value, currentPage.value + 2)
+
+  return Array.from(
+    { length: lastPage - firstPage + 1 },
+    (_, index) => firstPage + index,
+  )
+})
+
 function clearFilters() {
   filters.position = ''
   filters.industry = 'all'
@@ -63,6 +85,37 @@ function applyFilters(nextFilters: CandidateFilters = filters) {
     ...nextFilters,
     workTypes: [...nextFilters.workTypes],
   }
+  currentPage.value = 1
+}
+
+function hasCompleteProfile(employee: Employee) {
+  const requiredTextFields = [
+    employee.firstname,
+    employee.lastname,
+    employee.position,
+    employee.industry,
+    employee.workFormat,
+    employee.location,
+    employee.education,
+  ]
+
+  const hasRequiredText = requiredTextFields.every(
+    (value) => typeof value === 'string' && value.trim().length > 0,
+  )
+  const hasRequiredLists =
+    employee.skills.length > 0 &&
+    employee.skills.every((skill) => skill.trim().length > 0) &&
+    employee.languages.length > 0 &&
+    employee.languages.every((language) => language.trim().length > 0)
+
+  return (
+    hasRequiredText &&
+    hasRequiredLists &&
+    Number.isFinite(employee.experience) &&
+    employee.experience >= 0 &&
+    Number.isFinite(employee.expectedSalary) &&
+    employee.expectedSalary > 0
+  )
 }
 
 const filteredEmployees = computed(() => {
@@ -75,13 +128,15 @@ const filteredEmployees = computed(() => {
   const maximumSalary =
     activeFilters.salary === '' ? null : Number(activeFilters.salary)
 
-  return users.filter((user) => {
-    const fullName = `${user.firstName} ${user.lastName}`.toLowerCase()
+  return employees.value.filter((user) => {
+    if (!hasCompleteProfile(user)) return false
+
+    const fullName = `${user.firstname} ${user.lastname}`.toLowerCase()
     const matchesSearch =
       !search ||
       [
-        user.firstName,
-        user.lastName,
+        user.firstname,
+        user.lastname,
         fullName,
         user.position,
         ...user.skills,
@@ -112,6 +167,50 @@ const filteredEmployees = computed(() => {
     )
   })
 })
+
+const paginatedEmployees = computed(() => {
+  const start = (currentPage.value - 1) * employeesPerPage
+  return filteredEmployees.value.slice(start, start + employeesPerPage)
+})
+
+watch(searchQuery, () => {
+  currentPage.value = 1
+})
+
+function goToPage(page: number) {
+  if (page < 1 || page > totalPages.value || isLoading.value) return
+  currentPage.value = page
+}
+
+async function loadEmployees() {
+  isLoading.value = true
+  loadError.value = ''
+
+  try {
+    const firstPage = await getUsers({ page: 1, perPage: 100 })
+    const remainingPages = await Promise.all(
+      Array.from({ length: Math.max(0, firstPage.totalPages - 1) }, (_, index) =>
+        getUsers({ page: index + 2, perPage: firstPage.perPage }),
+      ),
+    )
+    const allEmployees = [
+      ...firstPage.users,
+      ...remainingPages.flatMap((response) => response.users),
+    ]
+    employees.value = Array.from(
+      new Map(allEmployees.map((employee) => [employee._id, employee])).values(),
+    )
+  } catch (error) {
+    loadError.value = getUserFriendlyError(
+      error,
+      'We could not load candidates. Please try again later.',
+    )
+  } finally {
+    isLoading.value = false
+  }
+}
+
+onMounted(loadEmployees)
 </script>
 
 <template>
@@ -236,14 +335,21 @@ const filteredEmployees = computed(() => {
           <FilterCandidatesMenu v-show="filtersAreOpen" @apply="applyFilters" />
         </div>
 
-        <ul class="candidateList">
+        <p v-if="isLoading" class="pageState">Loading candidates...</p>
+        <p v-else-if="loadError" class="pageState pageError" role="alert">
+          {{ loadError }}
+        </p>
+        <p v-else-if="filteredEmployees.length === 0" class="pageState">
+          No candidates found.
+        </p>
+        <ul v-else class="candidateList">
           <li
-            v-for="candidate in filteredEmployees"
-            :key="candidate.id"
+            v-for="candidate in paginatedEmployees"
+            :key="candidate._id"
             class="candidateCard"
           >
             <div class="candidateSummary">
-              <h2>{{ candidate.firstName }} {{ candidate.lastName }}</h2>
+              <h2>{{ candidate.firstname }} {{ candidate.lastname }}</h2>
               <p class="candidatePosition">{{ candidate.position }}</p>
 
               <div class="candidateMeta">
@@ -283,12 +389,47 @@ const filteredEmployees = computed(() => {
               >
             </div>
 
-            <RouterLink class="profileButton" to="/find-employees/:id">
+            <RouterLink
+              class="profileButton"
+              :to="`/find-employees/${candidate._id}`"
+            >
               <AkEyeOpen />
               View Profile
             </RouterLink>
           </li>
         </ul>
+
+        <nav
+          v-if="!isLoading && !loadError && totalPages > 1"
+          class="pagination"
+          aria-label="Candidates pagination"
+        >
+          <button
+            type="button"
+            :disabled="isLoading || currentPage === 1"
+            @click="goToPage(currentPage - 1)"
+          >
+            Previous
+          </button>
+          <button
+            v-for="page in pageNumbers"
+            :key="page"
+            type="button"
+            :class="{ 'is-current': page === currentPage }"
+            :aria-current="page === currentPage ? 'page' : undefined"
+            :disabled="isLoading"
+            @click="goToPage(page)"
+          >
+            {{ page }}
+          </button>
+          <button
+            type="button"
+            :disabled="isLoading || currentPage === totalPages"
+            @click="goToPage(currentPage + 1)"
+          >
+            Next
+          </button>
+        </nav>
       </section>
     </div>
   </main>
@@ -327,6 +468,48 @@ const filteredEmployees = computed(() => {
 .pageHeading {
   margin: 0 auto 16px;
   text-align: center;
+}
+
+.pageState {
+  margin: 24px 0;
+  text-align: center;
+  font-family: var(--second-family);
+}
+
+.pageError {
+  color: #b42318;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.pagination button {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid #cbd0d5;
+  border-radius: 9px;
+  background-color: #fff;
+  color: var(--third-color);
+  font-family: var(--second-family);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pagination button.is-current {
+  border-color: var(--main-color);
+  background-color: var(--main-color);
+  color: white;
+}
+
+.pagination button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .pageHeading h1 {

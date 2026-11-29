@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { getAllJobs } from '@/services/jobService'
+import { getUserFriendlyError } from '@/lib/userFriendlyError'
 import type { Job } from '@/types/job'
 import {
   AkLaptopDevice,
@@ -173,8 +174,10 @@ async function loadAllJobs() {
       new Map(allJobs.map((job) => [job._id, job])).values(),
     )
   } catch (error) {
-    loadError.value =
-      error instanceof Error ? error.message : 'Unable to load jobs.'
+    loadError.value = getUserFriendlyError(
+      error,
+      'We could not load jobs. Please try again later.',
+    )
   } finally {
     isLoading.value = false
   }

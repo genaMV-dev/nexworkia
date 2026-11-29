@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import axios from 'axios'
 import { reactive, ref } from 'vue'
 import { useAuthStore } from '@/stores/authStore'
 import { createJob } from '@/services/jobService'
+import { getUserFriendlyError } from '@/lib/userFriendlyError'
 import type { CreateJobRequest } from '@/types/job'
 import type { Industry, WorkFormat } from '@/types/user'
 import { useRouter } from 'vue-router'
@@ -123,46 +123,6 @@ function resetForm() {
   workType.value = 'hybrid'
 }
 
-function getSubmissionErrorMessage(error: unknown) {
-  if (axios.isAxiosError(error)) {
-    const status = error.response?.status
-    const responseData = error.response?.data
-    const serverMessage =
-      typeof responseData === 'string'
-        ? responseData
-        : responseData &&
-            typeof responseData === 'object' &&
-            'message' in responseData &&
-            typeof responseData.message === 'string'
-          ? responseData.message
-          : ''
-
-    if (serverMessage.toLowerCase().includes('userid')) {
-      return 'We could not link this job to your employer account. Please sign in again or contact support.'
-    }
-
-    if (status === 401) {
-      return 'Your session has expired. Please sign in again and retry.'
-    }
-
-    if (status === 403) {
-      return 'Only employer accounts can post a job.'
-    }
-
-    if (status === 400 || status === 422) {
-      return 'Some job details are missing or invalid. Check the required fields and try again.'
-    }
-
-    if (status && status >= 500) {
-      return 'The server could not post your job right now. Please try again later.'
-    }
-
-    return 'We could not post your job. Check your connection and try again.'
-  }
-
-  return 'We could not post your job. Please try again.'
-}
-
 async function submitJob() {
   formError.value = ''
 
@@ -216,7 +176,10 @@ async function submitJob() {
   try {
     await createJob(payload)
   } catch (error) {
-    formError.value = getSubmissionErrorMessage(error)
+    formError.value = getUserFriendlyError(
+      error,
+      'We could not post your job. Please review the details and try again.',
+    )
     return
   } finally {
     isSubmitting.value = false
