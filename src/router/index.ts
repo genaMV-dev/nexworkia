@@ -4,7 +4,6 @@ import JobsPage from '@/pages/JobsPage.vue'
 import JobPage from '@/pages/JobPage.vue'
 import PostJobPage from '@/pages/PostJobPage.vue'
 import ProfilePage from '@/pages/ProfilePage.vue'
-import ReviewsPage from '@/pages/ReviewsPage.vue'
 import NotFoundPage from '@/pages/NotFoundPage.vue'
 import LoginPage from '@/pages/LoginPage.vue'
 import RegisterPage from '@/pages/RegisterPage.vue'
@@ -12,6 +11,7 @@ import FindEmployees from '@/pages/FindEmployees.vue'
 import EmployeePage from '@/pages/EmployeePage.vue'
 import AboutPage from '@/pages/AboutPage.vue'
 import { useAuthStore } from '@/stores/authStore'
+import EditProfilePage from '@/pages/EditProfilePage.vue'
 
 const routes = [
   {
@@ -59,12 +59,10 @@ const routes = [
   {
     path: '/profile',
     component: ProfilePage,
-    children: [
-      {
-        path: 'reviews',
-        component: ReviewsPage,
-      },
-    ],
+  },
+  {
+    path: '/profile/edit',
+    component: EditProfilePage,
   },
   {
     path: '/:pathMatch(.*)*',
