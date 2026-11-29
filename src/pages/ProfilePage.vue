@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { getCurrentUser } from '@/services/userService'
 import { useAuthStore } from '@/stores/authStore'
 import { getUserFriendlyError } from '@/lib/userFriendlyError'
@@ -25,6 +25,20 @@ const authStore = useAuthStore()
 const profile = ref<User | null>(null)
 const isLoading = ref(true)
 const loadError = ref('')
+const resumeHref = computed(() => {
+  if (profile.value?.role !== 'employee' || !profile.value.resume?.trim()) {
+    return null
+  }
+
+  try {
+    const url = new URL(profile.value.resume.trim())
+    return url.protocol === 'http:' || url.protocol === 'https:'
+      ? url.href
+      : null
+  } catch {
+    return null
+  }
+})
 
 const formatDate = (date: string) =>
   new Intl.DateTimeFormat('en-US', {
@@ -33,6 +47,9 @@ const formatDate = (date: string) =>
     year: 'numeric',
     timeZone: 'UTC',
   }).format(new Date(date))
+
+const formatWorkFormat = (workFormat: string) =>
+  workFormat.charAt(0).toUpperCase() + workFormat.slice(1)
 
 onMounted(async () => {
   try {
@@ -89,7 +106,7 @@ onMounted(async () => {
               <AkLaptopDevice v-if="profile.workFormat === 'remote'" />
               <BxBuildings v-else-if="profile.workFormat === 'on-site'" />
               <BsHouseAdd v-else />
-              {{ profile.workFormat }}
+              {{ formatWorkFormat(profile.workFormat) }}
             </div>
 
             <div class="requirementsWrapper">
@@ -180,10 +197,28 @@ onMounted(async () => {
           <IcEmptyPage />
           <h2>Resume</h2>
         </div>
-        <div class="pdfIconWrapper">
-          <FaRegFilePdf />
-        </div>
-        <p>{{ profile.resume ?? 'No resume uploaded' }}</p>
+        <a
+          v-if="resumeHref"
+          class="resumeLink"
+          :href="resumeHref"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <div class="pdfIconWrapper" aria-hidden="true">
+            <FaRegFilePdf />
+          </div>
+          <span class="resumeLinkContent">
+            <strong>View resume</strong>
+            <small>Opens in a new tab</small>
+          </span>
+        </a>
+        <p v-else class="resumePlaceholder profilePlaceholder">
+          {{
+            profile.resume?.trim()
+              ? 'Resume link unavailable'
+              : 'No resume link added'
+          }}
+        </p>
       </div>
 
       <div v-else class="employerDetails">
@@ -501,6 +536,51 @@ onMounted(async () => {
   background-color: white;
   color: var(--main-color);
   font-size: 20px;
+}
+
+.resumeLink {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px 8px 8px;
+  border-radius: 14px;
+  color: var(--third-color);
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.resumeLink:hover {
+  background-color: rgb(255 255 255 / 70%);
+}
+
+.resumeLink:focus-visible {
+  outline: 2px solid var(--main-color);
+  outline-offset: 2px;
+}
+
+.resumeLinkContent {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.resumeLinkContent strong {
+  color: var(--main-color);
+  font-size: 16px;
+}
+
+.resumeLinkContent small {
+  color: #536273;
+  font-family: var(--second-family);
+  font-size: 13px;
+}
+
+.resumePlaceholder {
+  grid-column: 1 / -1;
 }
 
 .resume > p {
