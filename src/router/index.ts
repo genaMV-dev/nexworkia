@@ -12,6 +12,8 @@ import EmployeePage from '@/pages/EmployeePage.vue'
 import AboutPage from '@/pages/AboutPage.vue'
 import { useAuthStore } from '@/stores/authStore'
 import EditProfilePage from '@/pages/EditProfilePage.vue'
+import MyJobsPage from '@/pages/MyJobsPage.vue'
+import EditMyJob from '@/pages/EditMyJob.vue'
 
 const routes = [
   {
@@ -40,6 +42,16 @@ const routes = [
   {
     path: '/find-employees/:id',
     component: EmployeePage,
+    meta: { employeeRestricted: true },
+  },
+  {
+    path: '/my-jobs',
+    component: MyJobsPage,
+    meta: { employeeRestricted: true },
+  },
+  {
+    path: '/my-jobs/edit',
+    component: EditMyJob,
     meta: { employeeRestricted: true },
   },
   {

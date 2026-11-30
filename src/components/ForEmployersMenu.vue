@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AkCirclePlus, ClUsers } from '@kalimahapps/vue-icons'
+import { AkCirclePlus, ClUsers, BsBriefcase } from '@kalimahapps/vue-icons'
 </script>
 
 <template>
@@ -11,6 +11,9 @@ import { AkCirclePlus, ClUsers } from '@kalimahapps/vue-icons'
         </li>
         <li class="linkItem">
           <RouterLink to="/find-employees"><ClUsers />Find Candidates</RouterLink>
+        </li>
+        <li class="linkItem">
+          <RouterLink to="/my-jobs"><BsBriefcase />My jobs</RouterLink>
         </li>
       </ul>
     </nav>
