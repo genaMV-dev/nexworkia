@@ -1,9 +1,7 @@
 <script setup lang="ts">
+import PostJobPage from '@/pages/PostJobPage.vue'
 </script>
 
 <template>
-  <div></div>
+  <PostJobPage :edit-mode="true" />
 </template>
-
-<style scoped>
-</style>

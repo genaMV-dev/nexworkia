@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useAuthStore } from '@/stores/authStore'
-import { createJob } from '@/services/jobService'
+import { createJob, getJobById, updateJob } from '@/services/jobService'
 import { getUserFriendlyError } from '@/lib/userFriendlyError'
-import type { CreateJobRequest } from '@/types/job'
+import type { CreateJobRequest, Job } from '@/types/job'
 import type { Industry, WorkFormat } from '@/types/user'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import {
   AnOutlinedArrowLeft,
   BsBriefcase,
@@ -20,7 +20,12 @@ import {
   BxBuildings,
   BsHouseAdd,
   LaTelegramPlane,
+  ByEdit,
 } from '@kalimahapps/vue-icons'
+
+const props = defineProps<{
+  editMode?: boolean
+}>()
 
 const industryOptions: { value: string; label: string }[] = [
   { value: 'all', label: 'All Industries' },
@@ -42,7 +47,11 @@ const jobIndustryOptions = industryOptions.filter(
 )
 
 const authStore = useAuthStore()
+const route = useRoute()
 const router = useRouter()
+const jobId = computed(() =>
+  typeof route.query.id === 'string' ? route.query.id : '',
+)
 const jobForm = reactive<{
   position: string
   experience: string
@@ -66,6 +75,80 @@ const description = ref('')
 const workType = ref<WorkFormat>('hybrid')
 const isSubmitting = ref(false)
 const formError = ref('')
+const isLoadingJob = ref(Boolean(props.editMode))
+const jobLoadError = ref('')
+const initialJob = ref<Job | null>(null)
+
+const hasChanges = computed(() => {
+  const original = initialJob.value
+  if (!props.editMode || !original) return false
+
+  return (
+    jobForm.position !== original.position ||
+    jobForm.experience !== String(original.experience) ||
+    jobForm.specializedEducation !== original.specializedEducation ||
+    jobForm.salary !== String(original.salary) ||
+    jobForm.industry !== original.industry ||
+    description.value !== original.description ||
+    workType.value !== original.workFormat ||
+    !sameItems(skills.value, original.skills) ||
+    !sameItems(requirements.value, original.requirements)
+  )
+})
+
+function sameItems(first: string[], second: string[]) {
+  return first.length === second.length &&
+    first.every((item, index) => item === second[index])
+}
+
+let jobLoadRequest = 0
+
+watch(
+  () => (props.editMode ? route.query.id : undefined),
+  async (id) => {
+    if (!props.editMode) return
+
+    const requestId = ++jobLoadRequest
+    initialJob.value = null
+    jobLoadError.value = ''
+    formError.value = ''
+
+    if (typeof id !== 'string' || !id.trim()) {
+      jobLoadError.value = 'Select a job posting to edit.'
+      isLoadingJob.value = false
+      return
+    }
+
+    isLoadingJob.value = true
+    try {
+      const loadedJob = await getJobById(id)
+      if (requestId !== jobLoadRequest) return
+
+      initialJob.value = loadedJob
+      Object.assign(jobForm, {
+        position: loadedJob.position,
+        experience: String(loadedJob.experience),
+        specializedEducation: loadedJob.specializedEducation,
+        salary: String(loadedJob.salary),
+        industry: loadedJob.industry,
+      })
+      description.value = loadedJob.description
+      workType.value = loadedJob.workFormat
+      skills.value = [...loadedJob.skills]
+      requirements.value = [...loadedJob.requirements]
+    } catch (error) {
+      if (requestId === jobLoadRequest) {
+        jobLoadError.value = getUserFriendlyError(
+          error,
+          'We could not load this job posting. Please try again later.',
+        )
+      }
+    } finally {
+      if (requestId === jobLoadRequest) isLoadingJob.value = false
+    }
+  },
+  { immediate: true },
+)
 
 function addSkill() {
   const skill = skillDraft.value.trim()
@@ -133,13 +216,13 @@ async function submitJob() {
 
   const employer = authStore.user
   if (!employer || employer.role !== 'employer') {
-    formError.value = 'Sign in with an employer account to post a job.'
+    formError.value = 'Sign in with an employer account to manage job postings.'
     return
   }
 
   const company = employer.companyName.trim()
   const companyDescription = employer.companyDescription.trim()
-  if (!company || !companyDescription) {
+  if (!props.editMode && (!company || !companyDescription)) {
     formError.value =
       'Complete your company name and description in your profile first.'
     return
@@ -157,7 +240,13 @@ async function submitJob() {
     return
   }
 
-  const payload: CreateJobRequest = {
+  const salary = Number(jobForm.salary)
+  if (!Number.isFinite(salary) || salary < 0) {
+    formError.value = 'Enter a valid salary amount of zero or higher.'
+    return
+  }
+
+  const fields = {
     position: jobForm.position.trim(),
     description: description.value.trim(),
     experience,
@@ -166,50 +255,83 @@ async function submitJob() {
     skills: [...skills.value],
     requirements: [...requirements.value],
     specializedEducation: jobForm.specializedEducation,
-    salary: Number(jobForm.salary),
-    company,
-    companyDescription,
-    author: company,
+    salary,
   }
 
   isSubmitting.value = true
   try {
-    await createJob(payload)
+    if (props.editMode) {
+      if (!jobId.value) {
+        formError.value = 'Select a job posting to edit.'
+        return
+      }
+      await updateJob(jobId.value, fields)
+    } else {
+      const payload: CreateJobRequest = {
+        ...fields,
+        company,
+        companyDescription,
+        author: company,
+      }
+      await createJob(payload)
+    }
   } catch (error) {
     formError.value = getUserFriendlyError(
       error,
-      'We could not post your job. Please review the details and try again.',
+      props.editMode
+        ? 'We could not update this job posting. Please review the details and try again.'
+        : 'We could not post your job. Please review the details and try again.',
     )
     return
   } finally {
     isSubmitting.value = false
   }
 
-  resetForm()
-  await router.push('/jobs')
+  if (props.editMode) {
+    await router.push('/my-jobs')
+  } else {
+    resetForm()
+    await router.push('/jobs')
+  }
 }
 </script>
 
 <template>
   <main class="postJobPage">
-    <RouterLink class="backLink" to="/find-employees">
+    <RouterLink
+      class="backLink"
+      :to="props.editMode ? '/my-jobs' : '/find-employees'"
+    >
       <AnOutlinedArrowLeft />
-      Find Candidates
+      {{ props.editMode ? 'My Jobs' : 'Find Candidates' }}
     </RouterLink>
 
     <section class="postJobCard">
       <div class="pageHeading">
         <BsBriefcase />
         <div>
-          <h1>Post a Job</h1>
-          <p>
+          <h1>{{ props.editMode ? 'Edit Job' : 'Post a Job' }}</h1>
+          <p v-if="props.editMode">
+            Update this job posting so candidates can see the latest details.
+          </p>
+          <p v-else>
             Find the right talent for your team. Fill in the details below and
             attract qualified candidates.
           </p>
         </div>
       </div>
 
-      <form class="jobForm" @submit.prevent="submitJob">
+      <p v-if="props.editMode && isLoadingJob" class="formMessage">
+        Loading job details...
+      </p>
+      <p
+        v-else-if="props.editMode && jobLoadError"
+        class="formMessage formError"
+        role="alert"
+      >
+        {{ jobLoadError }}
+      </p>
+      <form v-else class="jobForm" @submit.prevent="submitJob">
         <label class="formField">
           <span class="fieldTitle"><BsBriefcase />Position title *</span>
           <input
@@ -441,10 +563,22 @@ async function submitJob() {
         <button
           class="submitButton"
           type="submit"
-          :disabled="isSubmitting"
+          :disabled="
+            isSubmitting ||
+            (props.editMode && (!hasChanges || isLoadingJob || Boolean(jobLoadError)))
+          "
         >
-          <LaTelegramPlane />
-          {{ isSubmitting ? 'Posting...' : 'Post Job' }}
+          <ByEdit v-if="props.editMode" />
+          <LaTelegramPlane v-else />
+          {{
+            isSubmitting
+              ? props.editMode
+                ? 'Saving...'
+                : 'Posting...'
+              : props.editMode
+                ? 'Edit Job'
+                : 'Post Job'
+          }}
         </button>
         <p v-if="formError" class="formMessage formError" role="alert">
           {{ formError }}
@@ -719,8 +853,11 @@ h1 {
 }
 
 .submitButton:disabled {
-  cursor: wait;
-  opacity: 0.7;
+  border: 0;
+  background-color: #b7b7b7;
+  color: #f5f5f5;
+  cursor: not-allowed;
+  opacity: 1;
 }
 
 .formMessage {
@@ -841,6 +978,11 @@ h1 {
   .submitButton:hover {
     background-color: white;
     color: var(--main-color);
+  }
+
+  .submitButton:disabled:hover {
+    background-color: #b7b7b7;
+    color: #f5f5f5;
   }
 }
 </style>

@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { getJobById } from '@/services/jobService'
 import { getUserFriendlyError } from '@/lib/userFriendlyError'
+import { useAuthStore } from '@/stores/authStore'
 import type { Job } from '@/types/job'
 import { AnOutlinedArrowLeft } from '@kalimahapps/vue-icons'
 import image from '../assets/images/laptop.webp'
@@ -17,6 +18,7 @@ import {
 } from '@kalimahapps/vue-icons'
 
 const route = useRoute()
+const authStore = useAuthStore()
 const job = ref<Job | null>(null)
 const isLoading = ref(true)
 const loadError = ref('')
@@ -138,7 +140,7 @@ watch(
             <span><ReHomeOfficeLine /></span>
             <p>{{ job.company }}</p>
           </div>
-          <button class="applyBtn">
+          <button v-if="!authStore.isEmployer" class="applyBtn">
             Apply for this job <AnOutlinedArrowRight />
           </button>
         </div>

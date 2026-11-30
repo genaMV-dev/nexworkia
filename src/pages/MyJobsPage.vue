@@ -183,7 +183,10 @@ onMounted(loadMyJobs)
                 <AkEyeOpen />
                 View
               </RouterLink>
-              <RouterLink class="jobAction editAction" to="/my-jobs/edit">
+              <RouterLink
+                class="jobAction editAction"
+                :to="{ path: '/my-jobs/edit', query: { id: job._id } }"
+              >
                 <ByEdit />
                 Edit
               </RouterLink>
