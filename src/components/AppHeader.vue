@@ -5,7 +5,7 @@ import {
   AnOutlinedLogout,
 } from '@kalimahapps/vue-icons'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import BurgerMenu from '../components/BurgerMenu.vue'
 import ForEmployersMenu from '../components/ForEmployersMenu.vue'
 import { useAuthStore } from '@/stores/authStore'
@@ -20,6 +20,7 @@ const forEmployersMenuRef = ref<InstanceType<typeof ForEmployersMenu> | null>(
   null
 )
 const route = useRoute()
+const router = useRouter()
 
 function openToggler() {
   burgerMenuIsOpen.value = !burgerMenuIsOpen.value
@@ -31,6 +32,7 @@ function toggleForEmployersMenu() {
 
 async function handleLogout() {
   await authStore.logout()
+  await router.replace('/')
 }
 
 function closeOnOutsideClick(event: PointerEvent) {

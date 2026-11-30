@@ -71,10 +71,12 @@ const routes = [
   {
     path: '/profile',
     component: ProfilePage,
+    meta: { requiresAuth: true },
   },
   {
     path: '/profile/edit',
     component: EditProfilePage,
+    meta: { requiresAuth: true },
   },
   {
     path: '/:pathMatch(.*)*',
@@ -95,6 +97,10 @@ router.beforeEach((to) => {
 
   if (to.meta.guestOnly && authStore.isAuthenticated) {
     return { path: '/', replace: true }
+  }
+
+  if (to.meta.requiresAuth && !authStore.isAuthenticated) {
+    return { path: '/login', replace: true }
   }
 
   if (to.meta.employeeRestricted && authStore.isEmployee) {

@@ -9,12 +9,9 @@ const authStore = useAuthStore()
     <nav>
       <ul class="linkList">
         <li class="linkItem"><RouterLink to="/jobs">Find Job</RouterLink></li>
-        <li class="linkItem">
-          <RouterLink to="/for-employers">For Employers</RouterLink>
-        </li>
         <li class="linkItem"><RouterLink to="/profile">Profile</RouterLink></li>
         <li class="linkItem">
-          <RouterLink to="/post-job">Post a job</RouterLink>
+          <RouterLink to="/post-job">Post a Job</RouterLink>
         </li>
         <li class="linkItem">
           <RouterLink to="/find-employees"
@@ -22,7 +19,7 @@ const authStore = useAuthStore()
           >
         </li>
         <li class="linkItem">
-          <RouterLink to="/companies">Companies</RouterLink>
+          <RouterLink to="/my-jobs">My Jobs</RouterLink>
         </li>
       </ul>
 
