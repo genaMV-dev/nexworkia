@@ -56,6 +56,10 @@ const appliedFilters = ref<CandidateFilters>({
 const searchQuery = ref('')
 const filtersAreOpen = ref(false)
 
+function formatWorkFormat(workFormat: string) {
+  return workFormat.charAt(0).toUpperCase() + workFormat.slice(1)
+}
+
 const totalPages = computed(() =>
   Math.max(1, Math.ceil(filteredEmployees.value.length / employeesPerPage)),
 )
@@ -358,11 +362,7 @@ onMounted(loadEmployees)
                   <AkLaptopDevice v-if="candidate.workFormat === 'remote'" />
                   <BxBuildings v-else-if="candidate.workFormat === 'on-site'" />
                   <BsHouseAdd v-else />
-                  {{
-                    candidate.workFormat === 'on-site'
-                      ? 'On-site'
-                      : candidate.workFormat
-                  }}
+                  {{ formatWorkFormat(candidate.workFormat) }}
                 </span>
                 <span><BsBriefcase />{{ candidate.experience }} years</span>
               </div>

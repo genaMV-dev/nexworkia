@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { getCurrentUser } from '@/services/userService'
+import { computed, ref, watch } from 'vue'
+import { getCurrentUser, getUserById } from '@/services/userService'
 import { useAuthStore } from '@/stores/authStore'
 import { getUserFriendlyError } from '@/lib/userFriendlyError'
 import type { User } from '@/types/user'
@@ -20,6 +20,10 @@ import {
   IcEmptyPage,
   FaRegFilePdf,
 } from '@kalimahapps/vue-icons'
+
+const props = defineProps<{
+  employeeId?: string
+}>()
 
 const authStore = useAuthStore()
 const profile = ref<User | null>(null)
@@ -51,20 +55,43 @@ const formatDate = (date: string) =>
 const formatWorkFormat = (workFormat: string) =>
   workFormat.charAt(0).toUpperCase() + workFormat.slice(1)
 
-onMounted(async () => {
-  try {
-    const currentUser = await getCurrentUser()
-    profile.value = currentUser
-    authStore.setUser(currentUser)
-  } catch (error) {
-    loadError.value = getUserFriendlyError(
-      error,
-      'We could not load your profile. Please try again later.',
-    )
-  } finally {
-    isLoading.value = false
-  }
-})
+let profileLoadRequest = 0
+
+watch(
+ () => props.employeeId,
+ async (employeeId) => {
+   const requestId = ++profileLoadRequest
+   profile.value = null
+   loadError.value = ''
+   isLoading.value = true
+
+   try {
+     let loadedProfile: User
+     if (employeeId) {
+       loadedProfile = await getUserById(employeeId)
+     } else {
+       loadedProfile = await getCurrentUser()
+     }
+
+     if (requestId === profileLoadRequest) {
+       profile.value = loadedProfile
+       if (!employeeId) authStore.setUser(loadedProfile)
+     }
+   } catch (error) {
+     if (requestId === profileLoadRequest) {
+       loadError.value = getUserFriendlyError(
+         error,
+         employeeId
+           ? 'We could not load this profile. Please try again later.'
+           : 'We could not load your profile. Please try again later.',
+       )
+     }
+   } finally {
+     if (requestId === profileLoadRequest) isLoading.value = false
+   }
+ },
+ { immediate: true },
+)
 </script>
 
 <template>
@@ -89,7 +116,7 @@ onMounted(async () => {
               }}
             </h2>
           </div>
-          <RouterLink class="editLink" to="/profile/edit"
+          <RouterLink v-if="!props.employeeId" class="editLink" to="/profile/edit"
             ><ByEdit /> Edit Profile</RouterLink
           >
         </div>
