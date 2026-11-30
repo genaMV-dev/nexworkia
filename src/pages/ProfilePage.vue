@@ -258,6 +258,7 @@ watch(
         </p>
         <p v-else class="profilePlaceholder">Fill in your company details</p>
       </div>
+      <slot name="actions" />
     </template>
   </div>
 </template>
