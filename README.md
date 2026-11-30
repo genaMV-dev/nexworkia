@@ -1,54 +1,87 @@
-# .
+# Nexworkia
 
-This template should help get you started developing with Vue 3 in Vite.
+Nexworkia is a web application for job searching and hiring. Employees can browse jobs and manage their profiles, while employers can publish job postings and find candidates.
 
-## Recommended IDE Setup
+## Features
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+### For employees
 
-## Recommended Browser Setup
+- Browse, search, and filter job postings.
+- View job details.
+- Create a profile with skills, languages, experience, education, and a resume link.
+- Edit personal and professional information.
+- Use the job application form.
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+### For employers
 
-## Type Support for `.vue` Imports in TS
+- Create and manage job postings.
+- Edit and delete their job postings.
+- Search for and view employee profiles.
+- Use the interview invitation form.
+- Edit their company profile.
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
+The job application and interview invitation forms are currently UI-only; submission is not connected to the API yet.
 
-## Customize configuration
+## Tech stack
 
-See [Vite Configuration Reference](https://vite.dev/config/).
+- Vue 3 and TypeScript
+- Vite
+- Vue Router
+- Pinia
+- Axios
+- Vitest
 
-## Project Setup
+## Requirements
+
+- Node.js `^22.18.0` or `>=24.12.0`
+- npm
+
+## Getting started
 
 ```sh
-npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
+git clone https://github.com/genaMV-dev/nexworkia.git
+cd nexworkia
+npm ci
 npm run dev
 ```
 
-### Type-Check, Compile and Minify for Production
+Vite prints the local application URL in the terminal after startup.
 
-```sh
-npm run build
+## Commands
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run type-check` | Check TypeScript and Vue types |
+| `npm run build` | Check types and create a production build |
+| `npm run preview` | Preview the production build locally |
+| `npm run test:unit -- --run` | Run unit tests once |
+| `npm run lint` | Run Oxlint and ESLint with automatic fixes |
+| `npm run format` | Format files in `src/` with Prettier |
+
+## API
+
+The backend is maintained in a separate repository: [genaMV-dev/nexworkia-backend](https://github.com/genaMV-dev/nexworkia-backend).
+
+The API base URL is currently configured in `src/lib/axios.ts`:
+
+```text
+https://nexworkia-backend.onrender.com
 ```
 
-### Run Unit Tests with [Vitest](https://vitest.dev/)
+To connect to a different backend, update the `baseURL` in that file. Authenticated requests use an access token and cookies; when a request returns `401`, an interceptor attempts to refresh the session.
 
-```sh
-npm run test:unit
-```
+## Project structure
 
-### Lint with [ESLint](https://eslint.org/)
-
-```sh
-npm run lint
+```text
+src/
+├── assets/       # Images and other assets
+├── components/   # Reusable components and forms
+├── data/         # Local data
+├── lib/          # Axios, session refresh, and utilities
+├── pages/        # Application pages
+├── router/       # Routes and route guards
+├── services/     # API services for authentication, users, and jobs
+├── stores/       # Pinia stores
+└── types/        # TypeScript types
 ```
