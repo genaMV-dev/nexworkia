@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { getJobById } from '@/services/jobService'
 import { getUserFriendlyError } from '@/lib/userFriendlyError'
 import { useAuthStore } from '@/stores/authStore'
+import ApplyForThisJob from '@/components/ApplyForThisJob.vue'
 import type { Job } from '@/types/job'
 import { AnOutlinedArrowLeft } from '@kalimahapps/vue-icons'
 import image from '../assets/images/laptop.webp'
@@ -22,6 +23,7 @@ const authStore = useAuthStore()
 const job = ref<Job | null>(null)
 const isLoading = ref(true)
 const loadError = ref('')
+const isApplicationDialogOpen = ref(false)
 
 function capitalize(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1)
@@ -140,11 +142,21 @@ watch(
             <span><ReHomeOfficeLine /></span>
             <p>{{ job.company }}</p>
           </div>
-          <button v-if="!authStore.isEmployer" class="applyBtn">
+          <button
+            v-if="!authStore.isEmployer"
+            class="applyBtn"
+            type="button"
+            @click="isApplicationDialogOpen = true"
+          >
             Apply for this job <AnOutlinedArrowRight />
           </button>
         </div>
         <p>{{ job.companyDescription }}</p>
+        <ApplyForThisJob
+          :is-open="isApplicationDialogOpen"
+          :job-title="job.position"
+          @close="isApplicationDialogOpen = false"
+        />
       </div>
     </template>
   </div>

@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import ProfilePage from '@/pages/ProfilePage.vue'
+import InviteToInterview from '@/components/InviteToInterview.vue'
 import { AnOutlinedArrowRight } from '@kalimahapps/vue-icons'
 
 const route = useRoute()
+const isInviteDialogOpen = ref(false)
 const employeeId = computed(() =>
   typeof route.params.id === 'string' ? route.params.id : '',
 )
@@ -14,10 +16,18 @@ const employeeId = computed(() =>
   <ProfilePage v-if="employeeId" :employee-id="employeeId">
     <template #actions>
       <div class="employeeAction">
-        <button class="applyBtn" type="button">
+        <button
+          class="applyBtn"
+          type="button"
+          @click="isInviteDialogOpen = true"
+        >
           Invite to interview <AnOutlinedArrowRight />
         </button>
       </div>
+      <InviteToInterview
+        :is-open="isInviteDialogOpen"
+        @close="isInviteDialogOpen = false"
+      />
     </template>
   </ProfilePage>
 </template>
