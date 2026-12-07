@@ -32,6 +32,7 @@ import { AkCirclePlus, ClUsers, BsBriefcase } from '@kalimahapps/vue-icons'
   border-radius: 0 0 48px 48px;
   font-size: 24px;
   min-width: 260px;
+  z-index: 9999;
 }
 
 nav a.router-link-active {
