@@ -16,6 +16,7 @@ import {
   CaCheckmarkOutline,
   TaOutlineBuildingSkyscraper,
   AnOutlinedArrowRight,
+  CaEducation,
 } from '@kalimahapps/vue-icons'
 
 const route = useRoute()
@@ -48,13 +49,13 @@ watch(
       job.value = null
       loadError.value = getUserFriendlyError(
         error,
-        'We could not load this job. Please try again later.',
+        'We could not load this job. Please try again later.'
       )
     } finally {
       isLoading.value = false
     }
   },
-  { immediate: true },
+  { immediate: true }
 )
 </script>
 
@@ -130,9 +131,11 @@ watch(
         </div>
 
         <div>
-          <span><AkClock /></span>
+          <span><CaEducation /></span>
           <span>Specialized education</span>
-          <span>{{ job.specializedEducation ? 'Required' : 'Not required' }}</span>
+          <span>{{
+            job.specializedEducation ? 'Required' : 'Not required'
+          }}</span>
         </div>
       </div>
 
