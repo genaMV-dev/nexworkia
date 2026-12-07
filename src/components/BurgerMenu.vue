@@ -10,15 +10,25 @@ const authStore = useAuthStore()
       <ul class="linkList">
         <li class="linkItem"><RouterLink to="/jobs">Find Job</RouterLink></li>
         <li class="linkItem"><RouterLink to="/profile">Profile</RouterLink></li>
-        <li class="linkItem">
+        <li class="linkItem"><RouterLink to="/about">About</RouterLink></li>
+        <li
+          v-if="authStore.isAuthenticated && authStore.isEmployer"
+          class="linkItem"
+        >
           <RouterLink to="/post-job">Post a Job</RouterLink>
         </li>
-        <li class="linkItem">
+        <li
+          v-if="authStore.isAuthenticated && authStore.isEmployer"
+          class="linkItem"
+        >
           <RouterLink to="/find-employees"
             >Find Candidates</RouterLink
           >
         </li>
-        <li class="linkItem">
+        <li
+          v-if="authStore.isAuthenticated && authStore.isEmployer"
+          class="linkItem"
+        >
           <RouterLink to="/my-jobs">My Jobs</RouterLink>
         </li>
       </ul>
@@ -41,6 +51,7 @@ const authStore = useAuthStore()
   color: var(--second-color);
   border-radius: 0 48px 48px 0;
   font-size: 24px;
+  z-index: 999;
 }
 
 nav a.router-link-active {
