@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { AkCirclePlus, ClUsers, BsBriefcase } from '@kalimahapps/vue-icons'
+import {
+  AkCirclePlus,
+  ClUsers,
+  BsBriefcase,
+  GlReviewCheckmark,
+} from '@kalimahapps/vue-icons'
 </script>
 
 <template>
@@ -10,10 +15,15 @@ import { AkCirclePlus, ClUsers, BsBriefcase } from '@kalimahapps/vue-icons'
           <RouterLink to="/post-job"><AkCirclePlus />Post a job</RouterLink>
         </li>
         <li class="linkItem">
-          <RouterLink to="/find-employees"><ClUsers />Find Candidates</RouterLink>
+          <RouterLink to="/find-employees"
+            ><ClUsers />Find Candidates</RouterLink
+          >
         </li>
         <li class="linkItem">
           <RouterLink to="/my-jobs"><BsBriefcase />My jobs</RouterLink>
+        </li>
+        <li class="linkItem">
+          <RouterLink to="/reviews-for-my-jobs"><GlReviewCheckmark />Reviews</RouterLink>
         </li>
       </ul>
     </nav>
@@ -39,10 +49,10 @@ nav a.router-link-active {
   color: var(--accent);
 }
 
-.linkList{
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+.linkList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .linkItem a {

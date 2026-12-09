@@ -158,6 +158,7 @@ watch(
         <ApplyForThisJob
           :is-open="isApplicationDialogOpen"
           :job-title="job.position"
+          :job-id="job._id"
           @close="isApplicationDialogOpen = false"
         />
       </div>

@@ -14,6 +14,7 @@ import { useAuthStore } from '@/stores/authStore'
 import EditProfilePage from '@/pages/EditProfilePage.vue'
 import MyJobsPage from '@/pages/MyJobsPage.vue'
 import EditMyJob from '@/pages/EditMyJob.vue'
+import ReviewsForMyJobsPage from '@/pages/ReviewsForMyJobsPage.vue'
 
 const routes = [
   {
@@ -30,9 +31,13 @@ const routes = [
     component: JobPage,
   },
   {
+    path: '/reviews-for-my-jobs',
+    component: ReviewsForMyJobsPage,
+    meta: { requiresAuth: true, employeeRestricted: true },
+  },
+  {
     path: '/post-job',
     component: PostJobPage,
-    meta: { employeeRestricted: true },
   },
   {
     path: '/find-employees',

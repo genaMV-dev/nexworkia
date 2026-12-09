@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
+import { applyForJob } from '@/services/interactionService'
+import { getUserFriendlyError } from '@/lib/userFriendlyError'
 
 const props = defineProps<{
   isOpen: boolean
   jobTitle: string
+  jobId: string
 }>()
 
 const emit = defineEmits<{
@@ -11,6 +14,8 @@ const emit = defineEmits<{
 }>()
 
 const message = ref('')
+const formError = ref('')
+const isSubmitting = ref(false)
 const textarea = ref<HTMLTextAreaElement | null>(null)
 const previouslyFocusedElement = ref<HTMLElement | null>(null)
 
@@ -28,13 +33,38 @@ watch(
     }
 
     message.value = ''
+    formError.value = ''
     previouslyFocusedElement.value?.focus()
     previouslyFocusedElement.value = null
   },
 )
 
 function closeDialog() {
+  if (isSubmitting.value) return
   emit('close')
+}
+
+async function submitApplication() {
+  formError.value = ''
+  const applicationMessage = message.value.trim()
+
+  if (!applicationMessage) {
+    formError.value = 'Please write a message before submitting your application.'
+    return
+  }
+
+  isSubmitting.value = true
+  try {
+    await applyForJob(props.jobId, { message: applicationMessage })
+    emit('close')
+  } catch (error) {
+    formError.value = getUserFriendlyError(
+      error,
+      'We could not submit your application. Please try again.',
+    )
+  } finally {
+    isSubmitting.value = false
+  }
 }
 </script>
 
@@ -63,13 +93,14 @@ function closeDialog() {
           class="closeButton"
           type="button"
           aria-label="Close dialog"
+          :disabled="isSubmitting"
           @click="closeDialog"
         >
           ×
         </button>
       </header>
 
-      <form class="applicationForm" @submit.prevent="closeDialog">
+      <form class="applicationForm" @submit.prevent="submitApplication">
         <label for="applicationMessage">Application message</label>
         <textarea
           id="applicationMessage"
@@ -82,13 +113,25 @@ function closeDialog() {
           required
         ></textarea>
         <span class="characterCount">{{ message.length }}/2000</span>
+        <p v-if="formError" class="formError" role="alert">
+          {{ formError }}
+        </p>
 
         <div class="dialogActions">
-          <button class="cancelButton" type="button" @click="closeDialog">
+          <button
+            class="cancelButton"
+            type="button"
+            :disabled="isSubmitting"
+            @click="closeDialog"
+          >
             Cancel
           </button>
-          <button class="submitButton" type="submit">
-            Submit Application
+          <button
+            class="submitButton"
+            type="submit"
+            :disabled="isSubmitting"
+          >
+            {{ isSubmitting ? 'Submitting...' : 'Submit Application' }}
           </button>
         </div>
       </form>
@@ -195,6 +238,13 @@ function closeDialog() {
   font-size: 12px;
 }
 
+.formError {
+  color: #b42318;
+  font-family: var(--second-family);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
 .dialogActions {
   display: flex;
   flex-direction: column-reverse;
@@ -219,6 +269,12 @@ function closeDialog() {
 .submitButton {
   background-color: var(--main-color);
   color: #fff;
+}
+
+.dialogActions button:disabled,
+.closeButton:disabled {
+  cursor: wait;
+  opacity: 0.6;
 }
 
 @media screen and (min-width: 768px) {
