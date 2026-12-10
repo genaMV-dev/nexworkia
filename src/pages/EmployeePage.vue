@@ -26,6 +26,7 @@ const employeeId = computed(() =>
       </div>
       <InviteToInterview
         :is-open="isInviteDialogOpen"
+        :user-id="employeeId"
         @close="isInviteDialogOpen = false"
       />
     </template>
