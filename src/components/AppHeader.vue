@@ -92,6 +92,12 @@ onBeforeUnmount(() => {
 
       <ul class="linkList">
         <li class="linkItem"><RouterLink to="/jobs">Find Job</RouterLink></li>
+        <li v-if="authStore.isEmployee" class="linkItem">
+          <RouterLink to="/my-interactions">My Reviews</RouterLink>
+        </li>
+        <li v-if="authStore.isEmployee" class="linkItem">
+          <RouterLink to="/received-invitations">Received Invitations</RouterLink>
+        </li>
         <li v-if="authStore.isEmployer" class="linkItem forEmployersItem">
           <button
             ref="forEmployersButtonRef"

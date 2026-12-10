@@ -7,7 +7,6 @@ import type {
   GetInteractionsParams,
   GetInteractionsResponse,
   InteractionResponse,
-  UnreadCountResponse,
   UpdateInteractionStatusRequest,
 } from '../types/interaction'
 
@@ -55,24 +54,6 @@ export const getSentInteractions = async (
   )
 
   return response.data
-}
-
-export const getUnreadCount = async (): Promise<UnreadCountResponse> => {
-  const response = await api.get<UnreadCountResponse>(
-    '/interactions/unread-count',
-  )
-
-  return response.data
-}
-
-export const markAsRead = async (
-  id: string,
-): Promise<Interaction> => {
-  const response = await api.patch<InteractionResponse>(
-    `/interactions/${id}/read`,
-  )
-
-  return response.data.interaction
 }
 
 export const updateInteractionStatus = async (

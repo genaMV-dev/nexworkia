@@ -15,15 +15,31 @@ const authStore = useAuthStore()
           v-if="authStore.isAuthenticated && authStore.isEmployer"
           class="linkItem"
         >
+          <RouterLink to="/my-interactions">My Invitations</RouterLink>
+        </li>
+        <li
+          v-if="authStore.isAuthenticated && authStore.isEmployee"
+          class="linkItem"
+        >
+          <RouterLink to="/my-interactions">My Reviews</RouterLink>
+        </li>
+        <li
+          v-if="authStore.isAuthenticated && authStore.isEmployee"
+          class="linkItem"
+        >
+          <RouterLink to="/received-invitations">Received Invitations</RouterLink>
+        </li>
+        <li
+          v-if="authStore.isAuthenticated && authStore.isEmployer"
+          class="linkItem"
+        >
           <RouterLink to="/post-job">Post a Job</RouterLink>
         </li>
         <li
           v-if="authStore.isAuthenticated && authStore.isEmployer"
           class="linkItem"
         >
-          <RouterLink to="/find-employees"
-            >Find Candidates</RouterLink
-          >
+          <RouterLink to="/find-employees">Find Candidates</RouterLink>
         </li>
         <li
           v-if="authStore.isAuthenticated && authStore.isEmployer"

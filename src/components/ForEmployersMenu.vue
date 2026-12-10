@@ -4,6 +4,7 @@ import {
   ClUsers,
   BsBriefcase,
   GlReviewCheckmark,
+  McInviteLine,
 } from '@kalimahapps/vue-icons'
 </script>
 
@@ -12,7 +13,7 @@ import {
     <nav>
       <ul class="linkList">
         <li class="linkItem">
-          <RouterLink to="/post-job"><AkCirclePlus />Post a job</RouterLink>
+          <RouterLink to="/post-job"><AkCirclePlus />Post a Job</RouterLink>
         </li>
         <li class="linkItem">
           <RouterLink to="/find-employees"
@@ -20,10 +21,17 @@ import {
           >
         </li>
         <li class="linkItem">
-          <RouterLink to="/my-jobs"><BsBriefcase />My jobs</RouterLink>
+          <RouterLink to="/my-jobs"><BsBriefcase />My Jobs</RouterLink>
         </li>
         <li class="linkItem">
-          <RouterLink to="/reviews-for-my-jobs"><GlReviewCheckmark />Reviews</RouterLink>
+          <RouterLink to="/reviews-for-my-jobs"
+            ><GlReviewCheckmark />Reviews</RouterLink
+          >
+        </li>
+        <li class="linkItem">
+          <RouterLink to="/my-interactions"
+            ><McInviteLine />My Invitations</RouterLink
+          >
         </li>
       </ul>
     </nav>

@@ -15,6 +15,8 @@ import EditProfilePage from '@/pages/EditProfilePage.vue'
 import MyJobsPage from '@/pages/MyJobsPage.vue'
 import EditMyJob from '@/pages/EditMyJob.vue'
 import ReviewsForMyJobsPage from '@/pages/ReviewsForMyJobsPage.vue'
+import MyInteractionsPage from '@/pages/MyInteractionsPage.vue'
+import ReceivedInvitations from '@/pages/ReceivedInvitations.vue'
 
 const routes = [
   {
@@ -25,6 +27,16 @@ const routes = [
     path: '/jobs',
     name: 'products',
     component: JobsPage,
+  },
+  {
+    path: '/my-interactions',
+    component: MyInteractionsPage,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/received-invitations',
+    component: ReceivedInvitations,
+    meta: { requiresAuth: true, employeeOnly: true },
   },
   {
     path: '/jobs/:id',
@@ -106,6 +118,10 @@ router.beforeEach((to) => {
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     return { path: '/login', replace: true }
+  }
+
+  if (to.meta.employeeOnly && !authStore.isEmployee) {
+    return { path: '/', replace: true }
   }
 
   if (to.meta.employeeRestricted && authStore.isEmployee) {
